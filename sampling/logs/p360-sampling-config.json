@@ -1,0 +1,7 @@
+{
+  "bucketName": "p360_sampling_config",
+  "displayName": "Sampling-Config Snapshots",
+  "table": "bizevents",
+  "status": "active",
+  "retentionDays": 1830
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Sampling Settings Snapshot",
+  "description": "Taeglich: liest builtin:trace.ingest.control (ATM-Trace-Sampling-Faktoren je Scope) und schreibt je Scope ein BizEvent de.360performance.settings.sampling (Routing -> Bucket p360_sampling_config, 5 Jahre Retention). Liefert die konfigurierte Seite fuer den Soll/Ist-Vergleich in der Fair-Share-Empfehlungstabelle des Diagnose-Dashboards. Tenant-agnostisch: keine Tenant-IDs im Skript. SDK-Calls via sdk-playground/ getestet (Issue #4).",
+  "schemaVersion": 4,
+  "isActive": true,
+  "type": "STANDARD",
+  "actor": "fc09372c-9334-4fd5-b9bd-8c2934f7e101",
+  "ownerType": "USER",
+  "triggerType": "Schedule",
+  "trigger": {
+    "schedule": {
+      "trigger": {
+        "type": "cron",
+        "cron": "15 6 * * *"
+      },
+      "timezone": "Europe/Berlin",
+      "isActive": true,
+      "inputs": {},
+      "filterParameters": {}
+    }
+  },
+  "tasks": {
+    "snapshot_sampling_settings": {
+      "name": "snapshot_sampling_settings",
+      "description": "Settings-API readen, je Scope ein CloudEvent schreiben",
+      "action": "dynatrace.automations:run-javascript",
+      "input": {
+        "script": "// Snapshot der ATM-Sampling-Konfiguration (builtin:trace.ingest.control)\n// -> BizEvents de.360performance.settings.sampling (Routing -> p360_sampling_config)\n// Importe sind via sdk-playground/ im ECHTEN JS-Runtime gepueft (Issue #4,\n// Live-Laeufe 03.12. auf Kunden-Tenant ueber dtctl exec function):\n//   settingsObjectsClient + getEntity + ingest\n//     <- @dynatrace-sdk/client-classic-environment-v2\n//     (Clients: settingsObjectsClient, monitoredEntitiesClient NICHT\n//      entitiesClient, businessEventsClient)\n// WARNUNG (Live-Befund 03.12.): @dynatrace-sdk/client-settings existiert\n// ZWAR in npm+Doku, aber NICHT im Runtime-Modulkatalog (\"module does not\n// exist\") - Einstellungen immer ueber den classic-Client lesen. Ebenso\n// existieren @dynatrace-sdk/http/-environment nicht; fetch/crypto sind\n// Globals. Nie Pakete erraten - Doku: https://developer.dynatrace.com/develop/sdks/\nimport {\n  settingsObjectsClient,\n  monitoredEntitiesClient,\n  businessEventsClient,\n} from \"@dynatrace-sdk/client-classic-environment-v2\";\n\nconst SCHEMA = \"builtin:trace.ingest.control\";\n\n// Unit-Prefixe: identisch zur Konvention der Analyse-Queries (hg:/ns:),\n// damit unit als Join-Key gegen die Spans-Statistik funktioniert.\nconst PREFIX = {\n  HOST_GROUP: \"hg:\",\n  CLOUD_APPLICATION_NAMESPACE: \"ns:\",\n  KUBERNETES_CLUSTER: \"kc:\",\n  CLOUD_APPLICATION: \"ca:\",\n  PROCESS_GROUP: \"pg:\",\n  PROCESS_GROUP_INSTANCE: \"pgi:\",\n  ENVIRONMENT: \"env:\",\n};\n\n// Die Settings-API liefert nur die Scope-ID (TYPE-hex), keinen scopeType —\n// Typ aus dem ID-Praefix ableiten (ENVIRONMENT ist das Literal \"environment\").\nfunction scopeType(scope) {\n  // Klassische API liefert beide Literale fuer tenant-weite Objekte.\n  if (scope === \"environment\" || scope === \"tenant\") return \"ENVIRONMENT\";\n  const i = scope.indexOf(\"-\");\n  return i > 0 ? scope.slice(0, i) : \"UNKNOWN\";\n}\n\n// Alle Objekte der Schema, komplett geblattert. Klassische API: Parameter\n// schemaIds (PLURAL); fields-Tokens sind die echten Schluesselnamen —\n// \"objectValue\" ist KEIN gueltiges Token und laesst still Felder fehlen;\n// Response-Format {items, nextPageKey} (Katalog-major 4.2.1, 03.12. live).\nasync function* allObjects() {\n  let nextPageKey;\n  do {\n    const res = await settingsObjectsClient.getSettingsObjects(\n      nextPageKey\n        ? { nextPageKey }\n        : {\n            schemaIds: SCHEMA,\n            fields: \"objectId,value,scope,version\",\n            pageSize: 500,\n          },\n    );\n    yield* res.items ?? [];\n    nextPageKey = res.nextPageKey;\n  } while (nextPageKey);\n}\n\nasync function scopeName(scopeId) {\n  if (scopeId === \"environment\") return \"environment\";\n  try {\n    const e = await monitoredEntitiesClient.getEntity({ entityId: scopeId });\n    return e?.displayName ?? scopeId; // Scope evtl. geloescht - ID schlaegt durch\n  } catch (_) {\n    return scopeId;\n  }\n}\n\nexport default async function () {\n  const out = [];\n  for await (const o of allObjects()) {\n    const v = o.value ?? {};\n    const type = scopeType(o.scope);\n    const name = await scopeName(o.scope);\n    const unit = (PREFIX[type] ?? \"other:\") + name;\n    const event = {\n      specversion: \"1.0\",\n      id: crypto.randomUUID().toString(),\n      source: \"sampling-settings-snapshot\",\n      type: \"de.360performance.settings.sampling\",\n      data: {\n        \"smartscape.type\": type,\n        \"smartscape.id\": o.scope,\n        name: name,\n        unit: unit,\n        factor: v.adaptiveTraceIngestRateFactor ?? 1.0,\n        fixed_sampling_rate: v.fixedSamplingRate ?? null,\n        adaptive_switch: v.adaptiveSamplingSwitch ?? true,\n        schema: o.schemaId,\n        object_id: o.objectId,\n      },\n    };\n    await businessEventsClient\n      .ingest({ body: event, type: \"application/cloudevent+json\" })\n      .catch((e) => console.error(e));\n    out.push({ unit, factor: event.data.factor });\n  }\n  console.log(`ingest-control objects: ${out.length}`);\n  // Scopes OHNE Objekt laufen unter implizitem Faktor 1.0 - bewusst nicht\n  // erzeugt: Snapshot = was KONFIGURIERT ist, nicht was gilt.\n  return { snapshotEvents: out };\n}\n"
+      },
+      "position": {
+        "x": 0,
+        "y": 1
+      }
+    }
+  }
+}

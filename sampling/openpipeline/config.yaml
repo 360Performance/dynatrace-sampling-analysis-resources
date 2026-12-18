@@ -1,0 +1,28 @@
+# OpenPipeline (Bizevents) — Custom-Pipeline fuer Sampling-Settings-Snapshots.
+# Ersetzt die Classic-Settings-Rule builtin:bizevents-processing-buckets.rule
+# (Thomas 12/2026: keine Classic-Settings mehr). Schema:
+# builtin:openpipeline.bizevents.pipelines (Settings-Objekt, v1.85.1 identisch
+# auf int/mig/prod — Version bei Schema-Update nachziehen!).
+# WIRKUNG: Der Matcher in storage/bucketAssignment entscheidet, WELCHE Events
+# in den Bucket geschrieben werden. Damit unsere Events ueberhaupt diese
+# Pipeline erreichen, braucht jeder Tenant einen Routing-Eintrag
+# (builtin:openpipeline.bizevents.routing) — die Routing-Tabelle ist ein
+# tenant-weit EINZIGES Settings-Objekt und liegt daher in den Tenant-Projekten
+# (int|mig|prod)/openpipeline/, weil sie auch Fremdeintraege anderer Projekte enthaelt.
+# bucketRef zeigt auf den Bucket: erzwingt Deploy-Reihenfolge + rendert Namen.
+configs:
+- id: opipe-sampling-settings
+  type:
+    settings:
+      schema: builtin:openpipeline.bizevents.pipelines
+      schemaVersion: "1.85.1"
+      scope: environment
+  config:
+    name: Sampling Settings Pipeline
+    template: sampling-settings-pipeline.json
+    parameters:
+      bucketRef:
+        type: reference
+        configType: bucket
+        configId: bkt-p360-sampling-config
+        property: id

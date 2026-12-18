@@ -1,0 +1,1417 @@
+{
+  "version": 22,
+  "variables": [
+    {
+      "version": 3,
+      "key": "Namespace",
+      "name": "Namespace (leer = alle)",
+      "type": "query",
+      "visible": true,
+      "editable": true,
+      "input": "fetch bizevents, from:now()-7d\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(`unit.type`, \"NAMESPACE\")\n| fields values = name\n| dedup values\n| sort values asc\n| limit 100",
+      "multiple": true
+    }
+  ],
+  "tiles": {
+    "md-head": {
+      "type": "markdown",
+      "content": "## ATM Trace-Sampling - Diagnose\nAdaptive Traffic Management (ATM) hält den Trace-Ingest automatisch im lizenzierten Budget. Capture-Rate < 100 % heißt: Traces werden verworfen, um das Budget einzuhalten. Span-Retention 10 Tage (Anzeigefenster); Einzelwert-Kacheln und Konfig-Kacheln laufen aus taeglichen Snapshots 5 Jahre. Die Fair-Share-Tabelle am Ende liefert die Nachschärf-Empfehlung je Anwendung. Grundlagen: Dynatrace-Doku „Adaptive Traffic Management“."
+    },
+    "sv-budget": {
+      "title": "Aktuelles Budget",
+      "description": "Lizenzierte adaptive Trace-Menge (IST-Stand), hochgerechnet auf 24 h. Läuft auf Billing-Metriken — unabhängig vom Dashboard-Zeitbereich.",
+      "type": "data",
+      "query": "timeseries b = max(dt.billing.traces.maximum_included_adaptive_volume_per_minute), from:now()-24h, to:now(), interval:1h\n| fieldsAdd v = arrayLast(b) * 60 * 24\n| fields budget_bytes_per_day = v",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Budget / 24 h",
+          "recordField": "budget_bytes_per_day",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "budget_bytes_per_day",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "sv-traffic": {
+      "title": "Tracing-Traffic (gestern)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields traffic_bytes = pot",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Traffic gestern",
+          "recordField": "traffic_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "traffic_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv-captured": {
+      "title": "Tatsächlich erfasst (gestern)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields captured_bytes = cap",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Erfasst gestern",
+          "recordField": "captured_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "captured_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv-cr24": {
+      "title": "Capture-Rate (letzter Tag)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Capture-Rate gestern",
+          "recordField": "capture_rate",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "capture_rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv-traffic619": {
+      "title": "Tracing-Traffic 6–19 Uhr (gestern)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields traffic_bytes = pot",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Traffic 6–19 Uhr",
+          "recordField": "traffic_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "traffic_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "sv-captured619": {
+      "title": "Erfasst 6–19 Uhr (gestern)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields captured_bytes = cap",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Erfasst 6–19 Uhr",
+          "recordField": "captured_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "captured_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "sv-cr619": {
+      "title": "Capture-Rate 6–19 Uhr (gestern)",
+      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Capture-Rate 6–19 Uhr",
+          "recordField": "capture_rate",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "capture_rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "t1": {
+      "title": "Budget vs. Ingest vs. Potenzial (adaptive Quellen)",
+      "description": "ingested = tatsächlich erfasst · potential_bytes = hochgerechnet ohne ATM · included_limit = Lizenz-Budget. Läuft auf Metriken → auch >10 Tage.",
+      "type": "data",
+      "query": "timeseries {\n  ingested = sum(dt.sfm.spans.ingest.size),\n  captured = sum(dt.sfm.spans.ingest.count),\n  estimated = sum(dt.sfm.spans.ingest.estimated_count)\n}, interval:1h, nonempty:true,\nfilter: in(licensing_type, array(\"fullstack-adaptive\", \"container-application-monitoring-adaptive\"))\n| fieldsAdd capture_rate = captured[] / estimated[] * 100\n| fieldsAdd capture_rate = if(capture_rate[] > 100, 100, else: capture_rate[])\n| fieldsAdd potential_bytes = ingested[] / capture_rate[] * 100\n | join [\n  timeseries included_limit_min = max(dt.billing.traces.maximum_included_adaptive_volume_per_minute),\n    interval:1h, nonempty:true, union:true\n], on:{ timeframe }, fields:{ included_limit_min }\n| fieldsAdd included_limit = included_limit_min[] * 60\n| fields timeframe, interval, ingested, potential_bytes, capture_rate,included_limit",
+      "visualization": "lineChart",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "chartSettings": {
+          "legend": {
+            "position": "bottom"
+          },
+          "xAxisScaling": "analyzedTimeframe",
+          "tooltip": {
+            "variant": "shared"
+          },
+          "fieldMapping": {
+            "leftAxisValues": [
+              "ingested",
+              "potential_bytes",
+              "capture_rate",
+              "included_limit"
+            ],
+            "timestamp": "timeframe"
+          }
+        },
+        "unitsOverrides": [
+          {
+            "identifier": "ingested",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "potential_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "included_limit",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "t2": {
+      "title": "Verbrauch je Einheit (Namespace / Host-Gruppe)",
+      "description": "Einheit: ns:* = K8s-Namespace, hg:* = Host-Gruppe. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet. Die Anteile beziehen sich auf alle Einheiten, nicht nur die angezeigten Top 25. Hier liegt der Geldfluss: wofür wird das Trace-Budget verbraucht.",
+      "type": "data",
+      "query": "| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces) }, by:{ unit }\n| fieldsAdd k = 1\n| join [\n    fetch bizevents\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n    | filter matchesValue(sample_window, \"full_day\")\n    | summarize { total_pot = sum(traffic_bytes) }, by:{ k = 1 }\n  ], on:{ k }, fields:{ total_pot }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| fieldsAdd pot_share = pot_bytes / total_pot * 100\n| sort pot_bytes desc\n| limit 25\n| fields `Einheit` = unit, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Anteil Gesamt-Traffic` = pot_share, `Capture-Rate` = capture_rate, `Traces` = traces",
+      "visualization": "table",
+      "visualizationSettings": {
+        "table": {
+          "sortBy": [
+            {
+              "columnId": "[\"Einheit\"]",
+              "direction": "ascending"
+            }
+          ]
+        },
+        "coloring": {
+          "colorRules": [
+            {
+              "colorMode": "single-color",
+              "color": "var(--dt-colors-charts-apdex-excellent-default, #009f68)",
+              "comparator": "≥",
+              "field": "Capture-Rate",
+              "value": 90,
+              "metadata": {
+                "fields": [
+                  "Capture-Rate"
+                ],
+                "applyTo": "cell"
+              }
+            },
+            {
+              "colorMode": "single-color",
+              "color": "var(--dt-colors-charts-apdex-good-default, #007048)",
+              "comparator": "≤",
+              "field": "Capture-Rate",
+              "value": 90,
+              "metadata": {
+                "fields": [
+                  "Capture-Rate"
+                ],
+                "applyTo": "cell"
+              }
+            },
+            {
+              "colorMode": "single-color",
+              "color": "var(--dt-colors-charts-apdex-fair-default, #d7b43b)",
+              "comparator": "<",
+              "field": "Capture-Rate",
+              "value": 70,
+              "metadata": {
+                "fields": [
+                  "Capture-Rate"
+                ],
+                "applyTo": "cell"
+              }
+            },
+            {
+              "colorMode": "single-color",
+              "color": "var(--dt-colors-charts-apdex-poor-default, #d55d00)",
+              "comparator": "<",
+              "field": "Capture-Rate",
+              "value": 40,
+              "metadata": {
+                "fields": [
+                  "Capture-Rate"
+                ],
+                "applyTo": "cell"
+              }
+            },
+            {
+              "colorMode": "single-color",
+              "color": "var(--dt-colors-charts-apdex-unacceptable-default, #d40036)",
+              "comparator": "<",
+              "field": "Capture-Rate",
+              "value": 25,
+              "metadata": {
+                "fields": [
+                  "Capture-Rate"
+                ],
+                "applyTo": "cell"
+              }
+            }
+          ]
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "Gesamt-Traffic",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "davon erfasst",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Capture-Rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": null,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Traces",
+            "unitCategory": "unspecified",
+            "baseUnit": "count",
+            "displayUnit": null,
+            "decimals": null,
+            "suffix": "",
+            "delimiter": true,
+            "cascade": null
+          },
+          {
+            "identifier": "Anteil Gesamt-Traffic",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "t3": {
+      "title": "VM-Hosts je Host-Gruppe",
+      "description": "Nicht-K8s-Traffic, gruppiert nach Host. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet.",
+      "type": "data",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.host\")\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces) }, by:{ host, host_group }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Host` = host, `Host-Gruppe` = host_group, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces",
+      "visualization": "table",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "Gesamt-Traffic",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "davon erfasst",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Capture-Rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Traces",
+            "unitCategory": "count",
+            "baseUnit": "count",
+            "displayUnit": null,
+            "decimals": 0,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "t4": {
+      "title": "Services je Namespace",
+      "description": "Variable Namespace: * (Default) oder leer zeigt alle Namespaces, Auswahl filtert — matchesValue kann beides. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet.",
+      "type": "data",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.service\")\n| filter arraySize(array($Namespace)) == 0 OR matchesValue(ns, array($Namespace))\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces), hosts = max(hosts) }, by:{ ns, service }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Namespace` = ns, `Service` = service, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces, `Hosts` = hosts",
+      "visualization": "table",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "Gesamt-Traffic",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "davon erfasst",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Capture-Rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Traces",
+            "unitCategory": "count",
+            "baseUnit": "count",
+            "displayUnit": null,
+            "decimals": 0,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "t6": {
+      "title": "Capture-Rate-Trend je Namespace",
+      "description": "Reaktion des ATM auf Traffic- und Konfigurationsänderungen.",
+      "type": "data",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.hourly\")\n| filter isNotNull(bucket_time)\n// Event-time ist das SnapshotTime (Ingest-API: time max 24h alt) — die echte\n// Stunde steht in bucket_time, darueber zeiten wir die Kachel.\n| fieldsAdd timestamp = toTimestamp(bucket_time)\n| makeTimeseries {\n    pot_bytes = sum(traffic_bytes),\n    cap_bytes = sum(captured_bytes)\n  }, by:{ ns }, interval:1h, nonempty:true\n// capture_rate als dritte Zeitreihe; pot=0 -> null durch Division selbst\n| fieldsAdd capture_rate = cap_bytes[] / pot_bytes[] * 100",
+      "visualization": "lineChart",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "chartSettings": {
+          "legend": {
+            "position": "bottom"
+          },
+          "xAxisScaling": "analyzedTimeframe",
+          "tooltip": {
+            "variant": "shared"
+          },
+          "fieldMapping": {
+            "leftAxisValues": [
+              "capture_rate"
+            ],
+            "timestamp": "timeframe"
+          }
+        },
+        "unitsOverrides": [
+          {
+            "identifier": "capture_rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "md-cfg": {
+      "type": "markdown",
+      "content": "### Konfigurierte Sampling-Faktoren\nDer Faktor steuert, wie stark eine Einheit (Namespace oder Host-Gruppe) am adaptiven Trace-Budget teilhat: 1,0 = Normalbeitrag, 2,0 = doppelter Anteil (höhere Capture-Rate), 0,5 = halber Anteil. Faktoren wirken relativ zueinander — nur das Verhältnis zählt. Eine feste Erfassungsrate (fixed sampling rate) schaltet die automatische Steuerung für die Einheit aus und erzwingt eine feste Quote; n/a = automatische Steuerung aktiv."
+    },
+    "t8": {
+      "title": "Konfigurierte Faktoren (letzter Snapshot)",
+      "description": "Ist-Zustand der ATM-Konfiguration je Einheit. Faktor = relativer Beitrag zum Trace-Budget; Feste Erfassungsrate gesetzt => automatische Steuerung für die Einheit abgeschaltet, n/a = automatisch. Stand = letzter Snapshot.",
+      "type": "data",
+      "query": "fetch bizevents, from:now()-1825d\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling\")\n| summarize ts = max(timestamp), by:{ unit }\n| join [\n    fetch bizevents, from:now()-1825d\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling\")\n    | fieldsAdd stype = `smartscape.type`, sid = `smartscape.id`, ts = timestamp\n    | fields unit, ts, name, stype, sid, factor, fixed_sampling_rate\n  ], on:{ unit, ts }, fields:{ name, stype, sid, factor, fixed_sampling_rate }\n| lookup [ fetch dt.entity.host_group | fields hgId = id, hgname = entity.name ], sourceField: sid, lookupField: hgId, fields: { hgname }\n| lookup [ fetch dt.entity.cloud_application_namespace | fields nsId = id, nsname = entity.name ], sourceField: sid, lookupField: nsId, fields: { nsname }\n| fieldsAdd name = coalesce(hgname, nsname, name)\n| fieldsAdd fixed_sampling_rate = coalesce(fixed_sampling_rate, \"n/a\")\n| fieldsAdd label = coalesce(name, unit)\n| sort unit asc\n| fields `Einheit` = label, `Scope-Typ` = stype, `Faktor` = factor, `Feste Erfassungsrate` = fixed_sampling_rate, `Stand` = ts",
+      "visualization": "table",
+      "visualizationSettings": {
+        "autoSelectVisualization": false
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      }
+    },
+    "t9": {
+      "title": "Faktor-Historie je Einheit (letztes halbes Jahr)",
+      "description": "Treppenstufen = Konfigurationsänderungen. Zeigt die letzten sechs Monate — wohin das Trace-Budget (und damit Geld) geflossen ist und wohin es gelenkt wurde.",
+      "type": "data",
+      "query": "fetch bizevents, from:now()-182d\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling\")\n| fieldsAdd sid = `smartscape.id`\n| lookup [ fetch dt.entity.host_group | fields hgId = id, hgname = entity.name ], sourceField: sid, lookupField: hgId, fields: { hgname }\n| lookup [ fetch dt.entity.cloud_application_namespace | fields nsId = id, nsname = entity.name ], sourceField: sid, lookupField: nsId, fields: { nsname }\n| fieldsAdd label = coalesce(hgname, nsname, name, unit)\n| makeTimeseries factor = max(factor), by:{ label }, interval:1d",
+      "visualization": "lineChart",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "chartSettings": {
+          "fieldMapping": {
+            "leftAxisValues": [
+              "factor"
+            ],
+            "timestamp": "timeframe"
+          },
+          "legend": {
+            "position": "bottom"
+          },
+          "tooltip": {
+            "variant": "shared"
+          },
+          "xAxisScaling": "auto"
+        }
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      }
+    },
+    "sv2-traffic": {
+      "title": "Tracing-Traffic (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields traffic_bytes = pot",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Traffic Zeitraum",
+          "recordField": "traffic_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "traffic_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv2-captured": {
+      "title": "Tatsächlich erfasst (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields captured_bytes = cap",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Erfasst Zeitraum",
+          "recordField": "captured_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "captured_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv2-cr": {
+      "title": "Capture-Rate (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Capture-Rate Zeitraum",
+          "recordField": "capture_rate",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "capture_rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d"
+    },
+    "sv2-traffic619": {
+      "title": "Tracing-Traffic 6–19 Uhr (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields traffic_bytes = pot",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Traffic 6–19 Zeitraum",
+          "recordField": "traffic_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "traffic_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "sv2-captured619": {
+      "title": "Erfasst 6–19 Uhr (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields captured_bytes = cap",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Erfasst 6–19 Zeitraum",
+          "recordField": "captured_bytes",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "captured_bytes",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": "GiB",
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "sv2-cr619": {
+      "title": "Capture-Rate 6–19 Uhr (Zeitraum)",
+      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "type": "data",
+      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Capture-Rate 6–19 Zeitraum",
+          "recordField": "capture_rate",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false,
+        "unitsOverrides": [
+          {
+            "identifier": "capture_rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+    },
+    "t10": {
+      "title": "Top 50 Requests nach Datenmenge (Potenzial)",
+      "description": "Basis: taeglich eingefrorenes Request-Top-Archiv (Volltag). Datenmenge = ATM-hochgerechnetes Potenzial; Anzahl Traces = 1%-Read-Sample (x100 ~ erfasste Traces). Traces ohne Url und der Long Tail unterhalb Top 50/Tag fehlen. Regel-Check gegen 'Trace sampling for HTTP requests' liefert der Monatsbericht.",
+      "type": "data",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.requests\")\n| filter matchesValue(sample_window, \"full_day\")\n| summarize { traces = sum(traces), bytes = sum(data_bytes) }, by:{ host_group, service, url }\n| fieldsAdd k = 1\n| join [\n    fetch bizevents\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.requests\")\n    | filter matchesValue(sample_window, \"full_day\")\n    | summarize { total = sum(data_bytes) }, by:{ k = 1 }\n  ], on:{ k }, fields:{ total }\n| fieldsAdd share = bytes / total * 100\n| sort bytes desc\n| limit 50\n| fields `Host-Gruppe` = host_group, `Service` = service, `Url` = url, `Anzahl Traces` = traces, `Datenmenge` = bytes, `Anteil %` = share",
+      "visualization": "table",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "table": {
+          "pageSize": 20,
+          "sortBy": [
+            {
+              "columnId": "[\"Datenmenge\"]",
+              "direction": "descending"
+            }
+          ]
+        },
+        "unitsOverrides": [
+          {
+            "identifier": "Datenmenge",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Anzahl Traces",
+            "unitCategory": "unspecified",
+            "baseUnit": "count",
+            "displayUnit": null,
+            "decimals": null,
+            "suffix": "",
+            "delimiter": true,
+            "cascade": null
+          },
+          {
+            "identifier": "Anteil %",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      }
+    },
+    "t7": {
+      "title": "Fair-Share: gleiches Budget je Anwendung (letzter Tag)",
+      "description": "Fair-Share: Budget-Anteil = Tagesbudget ÷ Einheiten gesamt; Ziel-Capture-Rate = Budget-Anteil ÷ Gesamt-Traffic, gedeckelt auf 100 %. Soll-Faktor = konfigurierter Faktor × (Ziel-Capture-Rate ÷ aktuelle Capture-Rate); Delta Faktor = Soll − aktuell. Aktion vergleicht das Verhältnis Soll/Aktuell (erhöhen ab +15 %, senken ab −13 %). Aktueller Faktor = zuletzt konfigurierter adaptiver Faktor aus dem Settings-Snapshot (ohne Settings-Objekt implizit 1,00); Delta Faktor = neuer Faktor − aktueller Faktor. Gecappte Einheiten binden ihren Anteil; eine automatische Umverteilung des Überschusses erfolgt nicht. variabellos, unabhängig vom Dashboard-Zeitraum (gestriger Kalendertag).",
+      "type": "data",
+      "query": "fetch bizevents, from:-1d@d, to:@d\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"full_day\")\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes) }, by:{ unit }\n| fieldsAdd current_cr = cap_bytes / pot_bytes * 100\n| fieldsAdd k = 1\n| join [\n    timeseries bmax = max(dt.billing.traces.maximum_included_adaptive_volume_per_minute), from:-1d@d, to:@d, interval:1h, nonempty:true, union:true\n    | fieldsAdd budget_day = arrayLast(bmax) * 60 * 24\n    | fieldsAdd k = 1\n  ], on:{ k }, fields:{ budget_day }\n| join [\n    fetch bizevents, from:-1d@d, to:@d\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n    | filter matchesValue(sample_window, \"full_day\")\n    | summarize c = count(), by:{ unit }\n    | summarize unit_count = count()\n    | fieldsAdd k = 1\n  ], on:{ k }, fields:{ unit_count }\n| join [\n    fetch bizevents, from:now()-1825d\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling\")\n| fieldsAdd sid = `smartscape.id`\n    | lookup [ fetch dt.entity.host_group | fields hgId = id, hgname = entity.name ], sourceField: sid, lookupField: hgId, fields: { hgname }\n    | lookup [ fetch dt.entity.cloud_application_namespace | fields nsId = id, nsname = entity.name ], sourceField: sid, lookupField: nsId, fields: { nsname }\n    | fieldsAdd unitKey = coalesce(if(isNotNull(hgname), concat(\"hg:\", hgname), else: null), if(isNotNull(nsname), concat(\"ns:\", nsname), else: null), unit)\n    | summarize snap_ts = max(timestamp), by:{ unitKey }\n    | fields unit = unitKey, snap_ts\n  ], kind: leftOuter, on:{ unit }, fields:{ snap_ts }\n| fieldsAdd ts = snap_ts\n| join [\n    fetch bizevents, from:now()-1825d\n    | filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling\")\n| fieldsAdd sid = `smartscape.id`\n    | lookup [ fetch dt.entity.host_group | fields hgId = id, hgname = entity.name ], sourceField: sid, lookupField: hgId, fields: { hgname }\n    | lookup [ fetch dt.entity.cloud_application_namespace | fields nsId = id, nsname = entity.name ], sourceField: sid, lookupField: nsId, fields: { nsname }\n    | fieldsAdd unitKey = coalesce(if(isNotNull(hgname), concat(\"hg:\", hgname), else: null), if(isNotNull(nsname), concat(\"ns:\", nsname), else: null), unit)\n    | fieldsAdd ts = timestamp\n    | fields unit = unitKey, ts, factor\n  ], kind: leftOuter, on:{ unit, ts }, fields:{ cfg_factor = factor }\n| fieldsAdd fair_bytes = budget_day / unit_count\n| fieldsAdd ziel_cr = if(fair_bytes / pot_bytes * 100 > 100, 100, else: fair_bytes / pot_bytes * 100)\n| fieldsAdd required_factor = round(ziel_cr / current_cr * 100) / 100\n| fieldsAdd aktueller_faktor = round(coalesce(cfg_factor, 1.0) * 100) / 100\n| fieldsAdd soll_faktor = round(aktueller_faktor * required_factor * 100) / 100\n| fieldsAdd delta_faktor = round((soll_faktor - aktueller_faktor) * 100) / 100\n| fieldsAdd action = if(required_factor > 1.15, \"erhöhen\", else: if(required_factor < 0.87, \"senken\", else: \"ok\"))\n| sort pot_bytes desc\n| limit 25\n| fields `Einheit` = unit, `Aktuelle Capture-Rate` = current_cr, `Budget-Anteil` = fair_bytes, `Ziel-Capture-Rate` = ziel_cr, `Aktueller Faktor` = aktueller_faktor, `Soll-Faktor` = soll_faktor, `Delta Faktor` = delta_faktor, `Aktion` = action, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes",
+      "visualization": "table",
+      "visualizationSettings": {
+        "autoSelectVisualization": false,
+        "table": {
+          "pageSize": 25
+        },
+        "coloring": {
+          "colorRules": [
+            {
+              "colorMode": "custom-color",
+              "comparator": "=",
+              "customColor": "#c73d84",
+              "field": "Aktion",
+              "type": "string",
+              "value": "erhöhen"
+            },
+            {
+              "colorMode": "custom-color",
+              "comparator": "=",
+              "customColor": "#134fc9",
+              "field": "Aktion",
+              "type": "string",
+              "value": "senken"
+            },
+            {
+              "colorMode": "custom-color",
+              "comparator": "=",
+              "customColor": "#2a7453",
+              "field": "Aktion",
+              "type": "string",
+              "value": "ok"
+            }
+          ]
+        },
+        "unitsOverrides": [
+          {
+            "identifier": "Budget-Anteil",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Gesamt-Traffic",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "davon erfasst",
+            "unitCategory": "data",
+            "baseUnit": "byte",
+            "displayUnit": null,
+            "decimals": 2,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Aktuelle Capture-Rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          },
+          {
+            "identifier": "Ziel-Capture-Rate",
+            "unitCategory": "percentage",
+            "baseUnit": "percent",
+            "displayUnit": null,
+            "decimals": 1,
+            "suffix": "",
+            "delimiter": false,
+            "cascade": null
+          }
+        ]
+      },
+      "davis": {
+        "davisVisualization": {
+          "isAvailable": true
+        },
+        "enabled": false
+      }
+    },
+    "md-rec": {
+      "type": "markdown",
+      "content": "### Empfehlungen (Fair-Share)\nDas tägliche Trace-Budget wird gleichmäßig auf alle Einheiten verteilt: jede Anwendung hat rechnerisch dasselbe Sampling-Budget (Budget-Anteil = Budget gesamt ÷ Einheiten gesamt). required_factor sagen, an welchen Stellschrauben (Settings builtin:trace.ingest.control) nachzuschärfen wäre."
+    },
+    "md-zeitraum": {
+      "type": "markdown",
+      "content": "**Zeitraum gesamt** — Summe aller Snapshots im gewählten Zeitraum. Zeile darüber: letzter Snapshot im Zeitraum.",
+      "id": "md-zeitraum"
+    }
+  },
+  "layouts": {
+    "md-head": {
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 2
+    },
+    "sv-budget": {
+      "x": 1,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-traffic": {
+      "x": 4,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-captured": {
+      "x": 7,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-cr24": {
+      "x": 10,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-traffic619": {
+      "x": 13,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-captured619": {
+      "x": 16,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "sv-cr619": {
+      "x": 19,
+      "y": 2,
+      "w": 3,
+      "h": 3
+    },
+    "t1": {
+      "x": 0,
+      "y": 8,
+      "w": 24,
+      "h": 6
+    },
+    "t2": {
+      "x": 0,
+      "y": 14,
+      "w": 12,
+      "h": 10
+    },
+    "t3": {
+      "x": 0,
+      "y": 24,
+      "w": 12,
+      "h": 7
+    },
+    "t4": {
+      "x": 12,
+      "y": 24,
+      "w": 12,
+      "h": 7
+    },
+    "t6": {
+      "x": 0,
+      "y": 31,
+      "w": 24,
+      "h": 6
+    },
+    "md-cfg": {
+      "x": 0,
+      "y": 47,
+      "w": 24,
+      "h": 3
+    },
+    "t8": {
+      "x": 0,
+      "y": 50,
+      "w": 10,
+      "h": 8
+    },
+    "t9": {
+      "x": 10,
+      "y": 50,
+      "w": 14,
+      "h": 8
+    },
+    "sv2-traffic": {
+      "x": 4,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "sv2-captured": {
+      "x": 7,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "sv2-cr": {
+      "x": 10,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "sv2-traffic619": {
+      "x": 13,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "sv2-captured619": {
+      "x": 16,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "sv2-cr619": {
+      "x": 19,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    },
+    "t10": {
+      "x": 12,
+      "y": 14,
+      "w": 12,
+      "h": 10
+    },
+    "md-rec": {
+      "x": 0,
+      "y": 37,
+      "w": 24,
+      "h": 2
+    },
+    "t7": {
+      "x": 0,
+      "y": 39,
+      "w": 24,
+      "h": 8
+    },
+    "md-zeitraum": {
+      "x": 0,
+      "y": 5,
+      "w": 3,
+      "h": 3
+    }
+  },
+  "importedWithCode": false,
+  "settings": {
+    "defaultTimeframe": {
+      "value": {
+        "from": "now()-7d",
+        "to": "now()"
+      },
+      "enabled": true
+    }
+  },
+  "annotations": [],
+  "baseQueries": [
+    {
+      "key": "693ecaa0-b114-44b2-8069-c6f3d2c84a4d",
+      "name": "full_day",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"full_day\")"
+    },
+    {
+      "key": "9ef10022-91ce-4911-b4c9-7df334c34317",
+      "name": "core_6_19",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"core_6_19\")"
+    }
+  ],
+  "rows": []
+}

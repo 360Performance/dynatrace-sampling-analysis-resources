@@ -1,0 +1,46 @@
+{
+  "costAllocation": {
+    "processors": []
+  },
+  "customId": "p360_sampling_settings",
+  "dataExtraction": {
+    "processors": []
+  },
+  "davis": {
+    "processors": []
+  },
+  "displayName": "Sampling Settings",
+  "metadataList": [],
+  "metricExtraction": {
+    "processors": []
+  },
+  "processing": {
+    "processors": []
+  },
+  "productAllocation": {
+    "processors": []
+  },
+  "securityContext": {
+    "processors": []
+  },
+  "smartscapeEdgeExtraction": {
+    "processors": []
+  },
+  "smartscapeNodeExtraction": {
+    "processors": []
+  },
+  "storage": {
+    "processors": [
+      {
+        "id": "processor_sampling_config",
+        "type": "bucketAssignment",
+        "description": "Sampling-Settings-Snapshots + Tages-Statistik + Request-Top in den Konfigurations-Bucket (Prefix-Wildcard deckt alle drei Event-Typen ab)",
+        "enabled": true,
+        "matcher": "matchesPhrase(event.type,\"de.360performance.settings.sampling*\")",
+        "bucketAssignment": {
+          "bucketName": "{{ .bucketRef }}"
+        }
+      }
+    ]
+  }
+}

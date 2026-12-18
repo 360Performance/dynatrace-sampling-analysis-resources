@@ -1,0 +1,45 @@
+# taeglicher Snapshot der ATM-Sampling-Konfiguration -> Bucket p360_sampling_config
+# (Bucket + Routingrule: global/logs/, Queries: docs/sampling-queries.dql)
+# Tenant-agnostisch — laeuft identisch in jedem Kunden-Tenant.
+configs:
+- id: wf-sampling-settings-snapshot
+  type:
+    automation:
+      resource: workflow
+  config:
+    name: Sampling Settings Snapshot
+    template: sampling-settings-snapshot.json
+# taeglich 00:15: Verbrauch je Einheit (alle HG+NS) fuer den gestrigen
+# Kalendertag -> statistics-BizEvents in denselben Bucket p360_sampling_config
+- id: wf-sampling-statistics-snapshot
+  type:
+    automation:
+      resource: workflow
+  config:
+    name: Sampling Statistics Snapshot
+    template: sampling-statistics-snapshot.json
+# monatlich am 1. (07:00): Vormonat aus den Tages-Snapshots aggregieren,
+# Fair-Share-Empfehlung MIT Umverteilung nicht genutzten Budgets gegen die
+# live gelesenen Faktoren stellen, Bericht als Markdown-Tabelle per Mail
+# (Email-Connector; Vorlage + Scopes siehe Sampling-README)
+- id: wf-sampling-monthly-report
+  type:
+    automation:
+      resource: workflow
+  config:
+    name: Sampling Monatsbericht
+    template: sampling-monthly-report.json
+    # Empfaenger; ein Ziel pro Tenant (environmentOverrides). Das to-Feld des
+    # Email-Adapters akzeptiert KEINE Workflow-Expressions (Expression im to
+    # fuehrt zu "invalid recipient", Live-Befund Kunden-Tenant 10.12.) - darum wird
+    # der Parameter direkt ins to-Array des Templates gerendert. Mehrere
+    # Empfaenger nur durch Template-Anpassung (weitere Array-Elemente).
+    parameters:
+      reportRecipients: ""
+# Die TEMPORAERE Testvariante wf-sampling-monthly-report-test (laufender Monat
+# statt Vormonat, nur manueller Lauf) ist nach erfolgreichem Live-Test auf prod
+# zurueckgebaut (11.12.): Eintrag + Template entfernt, Tenant-Objekte per
+# tools/pending-deletes/sampling-monthly-report-test.yaml geloescht, prod-Trash
+# purgt. Achtung: die Workflow-ID ist monaco-deterministisch - wuerde man die
+# Koordinate je reaktivieren, darf auf keinem Tenant ein Trash-Rest mit dieser
+# ID existieren (TrashedWorkflowAlreadyExists im Deploy).

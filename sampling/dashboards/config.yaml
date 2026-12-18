@@ -1,0 +1,21 @@
+# 360performance ATM-Trace-Sampling Dashboards — tenant-agnostisch.
+# Diagnose = KUNDEN-Dashboard (Budget/Verbrauch/Anteile/Historie + Fair-Share-
+#            Empfehlungen in einer einzigen Sicht; das fruehere private
+#            Advisory-Dashboard ist seit 04.12.2026 mit ihr verschmolzen).
+# Shares: monaco kann Group-Shares nicht setzen (Quelle geprüft 12/26) —
+#         Policy "jedes Dashboard >= read für APP_Dynatrace_Admins" liefert
+#         tools/share-documents.py nach jedem deploy.sh (tools/document-shares.json).
+# Parameterlos: Fair-Share verteilt das Tagesbudget gleichmaessig, keine
+#               Tenant-Overrides noetig.
+# Queries: docs/sampling-queries.dql (Generator: Leo, bei Query-Änderungen nachziehen!)
+#            Diagnose nutzt zwei Base Queries im Template (baseQueries: full_day,
+#            core_6_19; 13 Kacheln referenzieren per baseQueryKey).
+configs:
+- id: dash-sampling-diagnosis
+  type:
+    document:
+      kind: dashboard
+      private: false
+  config:
+    name: ATM Trace-Sampling - Diagnose
+    template: sampling-diagnosis.json

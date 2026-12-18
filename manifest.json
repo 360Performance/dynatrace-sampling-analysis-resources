@@ -1,8 +1,9 @@
 {
-  "version": "1.0.0",
-  "date": "2026-12-17T15:37:57+00:00",
-  "sha256": "13bb5675d0341933e5edd6bc43f692d8e914f2712307aeddf03cbe30a6902e3c",
+  "version": "0.1.0",
+  "asset": "https://github.com/360Performance/sampling-monaco-release/archive/refs/tags/v0.1.0.zip",
+  "sha256": "TBD",
+  "sourceCommit": "6e7a3a43c1a26b2eeeae0efaaa435dde2906c52b",
   "sourceRepo": "Monaco-Quellrepo (intern, privat)",
-  "sourceCommit": "f97ee9882434a672e90be37442362c3ac99fb17b",
-  "asset": "sampling-monaco-v1.0.0.zip"
+  "date": "2026-12-18",
+  "notes": "Versionierung 0.x bis der Stack rund ist. Asset = GitHub-eigener Quellcode-Archiv-ZIP."
 }

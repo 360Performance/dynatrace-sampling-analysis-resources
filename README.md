@@ -76,3 +76,7 @@ Firmenname 360performance sind Produktbestand und bleiben sichtbar.
 
 Issues und Wiki sind in diesem Repo bewusst deaktiviert; Feedback bitte an
 360performance.
+
+## Installation
+
+Archiv entpacken (GitHub-Archiv legt alles in den Ordner `sampling-monaco-release-0.1.0/`), dort `monaco deploy sampling` ausfuehren. Empfaenger-Email (`workflows/config.yaml`, `reportRecipients`) ist bewusst leer und wird beim Rollout gesetzt.
