@@ -22,8 +22,8 @@ ZIP-README (gleicher Ordner) beschreibt jeden Baustein im Detail.
 
 ## Download und Integritaet
 
-- Neuestes ZIP: <https://github.com/360Performance/sampling-monaco-release/releases/latest>
-- Manifest-Rohling: <https://raw.githubusercontent.com/360Performance/sampling-monaco-release/main/manifest.json>
+- Neuestes ZIP: <https://github.com/360Performance/dynatrace-sampling-analysis-resources/releases/latest>
+- Manifest-Rohling: <https://raw.githubusercontent.com/360Performance/dynatrace-sampling-analysis-resources/main/manifest.json>
   mit den Feldern `version`, `date`, `sha256`, `sourceRepo`, `sourceCommit`,
   `asset`. Nach dem Download gilt: `shasum -a 256 sampling-monaco-vX.Y.Z.zip`
   muss die sha256 aus `manifest.json` liefern.
@@ -79,4 +79,4 @@ Issues und Wiki sind in diesem Repo bewusst deaktiviert; Feedback bitte an
 
 ## Installation
 
-Archiv entpacken (GitHub-Archiv legt alles in den Ordner `sampling-monaco-release-0.1.0/`), dort `monaco deploy sampling` ausfuehren. Empfaenger-Email (`workflows/config.yaml`, `reportRecipients`) ist bewusst leer und wird beim Rollout gesetzt.
+Archiv entpacken (GitHub-Archiv legt alles in den Ordner `dynatrace-sampling-analysis-resources-0.1.0/`), dort `monaco deploy sampling` ausfuehren. Empfaenger-Email (`workflows/config.yaml`, `reportRecipients`) ist bewusst leer und wird beim Rollout gesetzt.
