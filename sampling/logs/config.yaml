@@ -1,0 +1,22 @@
+# Grail-Bucket fuer Sampling-Konfigurations-Snapshots.
+# Tenant-agnostisch — identisch in jedem Kunden-Tenant ausrollbar.
+# Konsumenten: Workflow ../workflows/ (Ingest), OpenPipeline-Pipeline
+# ../openpipeline/ (Bucket-Routing, ersetzt die ehemalige Classic-Rule
+# builtin:bizevents-processing-buckets.rule — Thomas 12/2026: keine
+# Classic-Settings mehr) und Dashboard-Queries docs/sampling-queries.dql
+# (Tile 8/9).
+# Bucket-Namen-Regeln: [a-z][a-z0-9][a-z0-9_-]+, nach Deploy NICHT aenderbar!
+# table=bizevents PFLICHT: der OpenPipeline-bucketAssignment-Processor
+# (wie schon die alte Routingrule-Datasource) akzeptiert nur Buckets der
+# bizevents-Tabelle; table steht wie der Name ab dem Anlegen fest (delete+recreate).
+# originObjectId PFLICHT: ohne ihn generiert Monaco den Namen aus der
+# Koordinate (Projekt_ConfigId, saniert -> 'performancesampling_bkt-...')
+# und ignoriert das bucketName-Feld im JSON. Siehe pkg/resource/bucket/deploy.go.
+configs:
+- id: bkt-p360-sampling-config
+  type: bucket
+  config:
+    name: p360_sampling_config
+    template: p360-sampling-config.json
+    originObjectId: p360_sampling_config
+
