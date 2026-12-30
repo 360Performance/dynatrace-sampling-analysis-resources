@@ -18,6 +18,19 @@ configs:
   config:
     name: Sampling Statistics Snapshot
     template: sampling-statistics-snapshot.json
+# stuendlich um :05 (Europe/Berlin): Verbrauch je Einheit (alle HG+NS) fuer die
+# letzte VOLLE Stunde -> statistics-BizEvents sample_window="hourly" mit
+# sample_bucket in denselben Bucket p360_sampling_config. Datenbasis fuer
+# beliebige Zeitfenster (flexible Kernzeit der App). Die core_6_19-
+# Generierung des Nacht-Workflows ist seit 27.12.2026 eingestellt (dieser
+# Snapshot ersetzt sie); full_day bleibt als Tagessummen-Beleg erhalten.
+- id: wf-sampling-statistics-hourly
+  type:
+    automation:
+      resource: workflow
+  config:
+    name: Sampling Statistics Hourly Snapshot
+    template: sampling-statistics-hourly.json
 # monatlich am 1. (07:00): Vormonat aus den Tages-Snapshots aggregieren,
 # Fair-Share-Empfehlung MIT Umverteilung nicht genutzten Budgets gegen die
 # live gelesenen Faktoren stellen, Bericht als Markdown-Tabelle per Mail

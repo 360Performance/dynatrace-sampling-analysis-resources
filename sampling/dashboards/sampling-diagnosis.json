@@ -15,7 +15,7 @@
   "tiles": {
     "md-head": {
       "type": "markdown",
-      "content": "## ATM Trace-Sampling - Diagnose\nAdaptive Traffic Management (ATM) hält den Trace-Ingest automatisch im lizenzierten Budget. Capture-Rate < 100 % heißt: Traces werden verworfen, um das Budget einzuhalten. Span-Retention 10 Tage (Anzeigefenster); Einzelwert-Kacheln und Konfig-Kacheln laufen aus taeglichen Snapshots 5 Jahre. Die Fair-Share-Tabelle am Ende liefert die Nachschärf-Empfehlung je Anwendung. Grundlagen: Dynatrace-Doku „Adaptive Traffic Management“."
+      "content": "## ATM Trace-Sampling - Diagnose\nAdaptive Traffic Management (ATM) hält den Trace-Ingest automatisch im lizenzierten Budget. Capture-Rate < 100 % heißt: Traces werden verworfen, um das Budget einzuhalten. Span-Retention 10 Tage (Anzeigefenster); Einzelwert-Kacheln und Konfig-Kacheln laufen aus dem Snapshot-Bucket (täglich + stündlich) 5 Jahre. Die Fair-Share-Tabelle am Ende liefert die Nachschärf-Empfehlung je Anwendung. Grundlagen: Dynatrace-Doku „Adaptive Traffic Management“."
     },
     "sv-budget": {
       "title": "Aktuelles Budget",
@@ -198,9 +198,9 @@
     },
     "sv-traffic619": {
       "title": "Tracing-Traffic 6–19 Uhr (gestern)",
-      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "description": "Quelle: stündliche Statistics-Snapshots (Bucket p360_sampling_config, 5 Jahre Retention) — Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin, letzter abgeschlossener Berliner Tag. Summe der Stunden-Buckets; Spät-Ingest nach 5-min-Puffer fehlt (maßgeblicher Tagessummen-Beleg bleibt das full_day-Event). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
-      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields traffic_bytes = pot",
+      "query": "| filter sample_date < formatTimestamp(now(), format:\"yyyy-MM-dd\", timezone:\"Europe/Berlin\")\n| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields traffic_bytes = pot",
       "visualization": "singleValue",
       "visualizationSettings": {
         "singleValue": {
@@ -239,13 +239,13 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "sv-captured619": {
       "title": "Erfasst 6–19 Uhr (gestern)",
-      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "description": "Quelle: stündliche Statistics-Snapshots (Bucket p360_sampling_config, 5 Jahre Retention) — Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin, letzter abgeschlossener Berliner Tag. Summe der Stunden-Buckets; Spät-Ingest nach 5-min-Puffer fehlt (maßgeblicher Tagessummen-Beleg bleibt das full_day-Event). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
-      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields captured_bytes = cap",
+      "query": "| filter sample_date < formatTimestamp(now(), format:\"yyyy-MM-dd\", timezone:\"Europe/Berlin\")\n| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fields captured_bytes = cap",
       "visualization": "singleValue",
       "visualizationSettings": {
         "singleValue": {
@@ -284,13 +284,13 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "sv-cr619": {
       "title": "Capture-Rate 6–19 Uhr (gestern)",
-      "description": "Quelle: taeglicher Statistics-Snapshot (Bucket p360_sampling_config, 5 Jahre Retention) — letzter vorhandener sample_date, Berliner Kalendertag. Unabhaengig von der 10-Tage-Retention der Spans.",
+      "description": "Quelle: stündliche Statistics-Snapshots (Bucket p360_sampling_config, 5 Jahre Retention) — Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin, letzter abgeschlossener Berliner Tag. Summe der Stunden-Buckets; Spät-Ingest nach 5-min-Puffer fehlt (maßgeblicher Tagessummen-Beleg bleibt das full_day-Event). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
-      "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
+      "query": "| filter sample_date < formatTimestamp(now(), format:\"yyyy-MM-dd\", timezone:\"Europe/Berlin\")\n| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }, by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
       "visualization": "singleValue",
       "visualizationSettings": {
         "singleValue": {
@@ -329,7 +329,40 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
+    },
+    "sv-cov619": {
+      "title": "Kernzeit-Abdeckung (gestern)",
+      "description": "Kernzeit-Stunden mit Events / 13 am letzten abgeschlossenen Berliner Tag (Coverage-Doktrin: Fehlstunden sichtbar, nicht geglättet). Verkehrsarme Stunden erzeugen legitimerweise keine Events — bei Verdacht Workflow-Runs prüfen. '–' = keine stündlichen Events im Dashboard-Zeitraum (Snapshot noch nicht deployed oder Zeitraum zu alt).",
+      "type": "data",
+      "query": "| filter sample_date < formatTimestamp(now(), format:\"yyyy-MM-dd\", timezone:\"Europe/Berlin\")\n| summarize stunden = countDistinct(sample_bucket), by:{ sample_date }\n| sort sample_date desc\n| limit 1\n| fieldsAdd abdeckung = concat(toString(stunden), \"/13 h\")\n| fields abdeckung",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Stunden 6–19 Uhr",
+          "recordField": "abdeckung",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "t1": {
       "title": "Budget vs. Ingest vs. Potenzial (adaptive Quellen)",
@@ -559,9 +592,9 @@
     },
     "t3": {
       "title": "VM-Hosts je Host-Gruppe",
-      "description": "Nicht-K8s-Traffic, gruppiert nach Host. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet.",
+      "description": "Nicht-K8s-Traffic, gruppiert nach Host. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet. Filter auf Volltag-Fenster (full_day): Schutz vor Doppelzählung, seit core_6_19 nicht mehr erzeugt wird.",
       "type": "data",
-      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.host\")\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces) }, by:{ host, host_group }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Host` = host, `Host-Gruppe` = host_group, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.host\")\n| filter matchesValue(sample_window, \"full_day\")\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces) }, by:{ host, host_group }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Host` = host, `Host-Gruppe` = host_group, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces",
       "visualization": "table",
       "visualizationSettings": {
         "autoSelectVisualization": false,
@@ -624,9 +657,9 @@
     },
     "t4": {
       "title": "Services je Namespace",
-      "description": "Variable Namespace: * (Default) oder leer zeigt alle Namespaces, Auswahl filtert — matchesValue kann beides. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet.",
+      "description": "Variable Namespace: * (Default) oder leer zeigt alle Namespaces, Auswahl filtert — matchesValue kann beides. Gesamt-Traffic = hochgerechnet ohne ATM-Kürzung, davon erfasst = tatsächlich aufgezeichnet. Filter auf Volltag-Fenster (full_day): Schutz vor Doppelzählung, seit core_6_19 nicht mehr erzeugt wird.",
       "type": "data",
-      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.service\")\n| filter arraySize(array($Namespace)) == 0 OR matchesValue(ns, array($Namespace))\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces), hosts = max(hosts) }, by:{ ns, service }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Namespace` = ns, `Service` = service, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces, `Hosts` = hosts",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics.service\")\n| filter matchesValue(sample_window, \"full_day\")\n| filter arraySize(array($Namespace)) == 0 OR matchesValue(ns, array($Namespace))\n| summarize { pot_bytes = sum(traffic_bytes), cap_bytes = sum(captured_bytes), traces = sum(traces), hosts = max(hosts) }, by:{ ns, service }\n| fieldsAdd capture_rate = cap_bytes / pot_bytes * 100\n| sort pot_bytes desc\n| limit 50\n| fields `Namespace` = ns, `Service` = service, `Gesamt-Traffic` = pot_bytes, `davon erfasst` = cap_bytes, `Capture-Rate` = capture_rate, `Traces` = traces, `Hosts` = hosts",
       "visualization": "table",
       "visualizationSettings": {
         "autoSelectVisualization": false,
@@ -939,7 +972,7 @@
     },
     "sv2-traffic619": {
       "title": "Tracing-Traffic 6–19 Uhr (Zeitraum)",
-      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "description": "Quelle: stündliche Statistics-Snapshots im gewählten Zeitraum; Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin (laufender Tag nur bis zur letzten vollen Stunde). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
       "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields traffic_bytes = pot",
       "visualization": "singleValue",
@@ -980,11 +1013,11 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "sv2-captured619": {
       "title": "Erfasst 6–19 Uhr (Zeitraum)",
-      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "description": "Quelle: stündliche Statistics-Snapshots im gewählten Zeitraum; Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin (laufender Tag nur bis zur letzten vollen Stunde). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
       "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fields captured_bytes = cap",
       "visualization": "singleValue",
@@ -1025,11 +1058,11 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "sv2-cr619": {
       "title": "Capture-Rate 6–19 Uhr (Zeitraum)",
-      "description": "Quelle: Statistics-Snapshot im Bucket (5 Jahre Retention); Summe aller Snapshots im gewaehlten Dashboard-Zeitraum.",
+      "description": "Quelle: stündliche Statistics-Snapshots im gewählten Zeitraum; Kernzeit = Stunden-Buckets 06–19 Uhr Europe/Berlin (laufender Tag nur bis zur letzten vollen Stunde). Fehlstunden zeigt die Abdeckungs-Kachel rechts.",
       "type": "data",
       "query": "| summarize { pot = sum(traffic_bytes), cap = sum(captured_bytes) }\n| fieldsAdd capture_rate = cap / pot * 100\n| fields capture_rate",
       "visualization": "singleValue",
@@ -1070,7 +1103,40 @@
           "isAvailable": true
         }
       },
-      "baseQueryKey": "9ef10022-91ce-4911-b4c9-7df334c34317"
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
+    },
+    "sv2-cov619": {
+      "title": "Kernzeit-Abdeckung (Zeitraum)",
+      "description": "Kernzeit-Stunden mit Events / 13 je Tag der Spanne vom ersten zum letzten Kernzeit-Event (ohne laufenden Tag). Tage ohne Events innerhalb der Spanne zählen als Fehlstunden; Lücken am Zeitraumanfang/-ende an der Tageszahl erkennen. '–' = keine stündlichen Events im Zeitraum.",
+      "type": "data",
+      "query": "| filter sample_date < formatTimestamp(now(), format:\"yyyy-MM-dd\", timezone:\"Europe/Berlin\")\n| summarize { stunden = countDistinct(sample_bucket), dmin = min(sample_date), dmax = max(sample_date) }\n| filter isNotNull(dmin)\n| fieldsAdd tage = (unixMillisFromTimestamp(toTimestamp(dmax)) - unixMillisFromTimestamp(toTimestamp(dmin))) / 86400000 + 1\n| fieldsAdd erwartet = tage * 13\n| fieldsAdd abdeckung = concat(toString(stunden), \"/\", toString(erwartet), \" h (\", toString(tage), \" Tage)\")\n| fields abdeckung",
+      "visualization": "singleValue",
+      "visualizationSettings": {
+        "singleValue": {
+          "labelMode": "none",
+          "label": "Stunden 6–19 Uhr",
+          "recordField": "abdeckung",
+          "prefixIcon": "",
+          "trend": {
+            "isVisible": false
+          }
+        },
+        "autoSelectVisualization": false
+      },
+      "querySettings": {
+        "maxResultRecords": 1000,
+        "defaultScanLimitGbytes": 500,
+        "maxResultMegaBytes": 1,
+        "defaultSamplingRatio": 10,
+        "enableSampling": false
+      },
+      "davis": {
+        "enabled": false,
+        "davisVisualization": {
+          "isAvailable": true
+        }
+      },
+      "baseQueryKey": "f7df0092-0ba9-4de8-89a5-047175532535"
     },
     "t10": {
       "title": "Top 50 Requests nach Datenmenge (Potenzial)",
@@ -1388,6 +1454,18 @@
       "y": 5,
       "w": 3,
       "h": 3
+    },
+    "sv-cov619": {
+      "x": 22,
+      "y": 2,
+      "w": 2,
+      "h": 3
+    },
+    "sv2-cov619": {
+      "x": 22,
+      "y": 5,
+      "w": 2,
+      "h": 3
     }
   },
   "importedWithCode": false,
@@ -1408,9 +1486,9 @@
       "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"full_day\")"
     },
     {
-      "key": "9ef10022-91ce-4911-b4c9-7df334c34317",
-      "name": "core_6_19",
-      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"core_6_19\")"
+      "key": "f7df0092-0ba9-4de8-89a5-047175532535",
+      "name": "kernzeit",
+      "query": "fetch bizevents\n| filter matchesValue(dt.system.bucket, \"p360_sampling_config\") AND matchesValue(event.type, \"de.360performance.settings.sampling.statistics\")\n| filter matchesValue(sample_window, \"hourly\")\n| filter getHour(toTimestamp(sample_bucket), timezone:\"Europe/Berlin\") >= 6 AND getHour(toTimestamp(sample_bucket), timezone:\"Europe/Berlin\") < 19"
     }
   ],
   "rows": []

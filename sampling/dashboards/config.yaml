@@ -9,7 +9,14 @@
 #               Tenant-Overrides noetig.
 # Queries: docs/sampling-queries.dql (Generator: Leo, bei Query-Änderungen nachziehen!)
 #            Diagnose nutzt zwei Base Queries im Template (baseQueries: full_day,
-#            core_6_19; 13 Kacheln referenzieren per baseQueryKey).
+#            kernzeit; 15 Kacheln referenzieren per baseQueryKey).
+#            Stand 27.12.2026 (Umbau t_079bcacd): Kernzeit-Basis ist umgebaut —
+#            kernzeit aggregiert die stuendlichen Events (sample_window=hourly,
+#            Kernzeit = Buckets 06–19 Uhr Europe/Berlin), die core_6_19-Basis ist
+#            entfernt. Zwei Abdeckungs-Kacheln (sv-cov619, sv2-cov619) rechnen
+#            Fehlstunden sichtbar (Coverage-Doktrin). Die core_6_19-Historie
+#            bleibt im Bucket lesbar (Retention 1830 Tage); das Dashboard liest
+#            sie nicht mehr.
 configs:
 - id: dash-sampling-diagnosis
   type:
