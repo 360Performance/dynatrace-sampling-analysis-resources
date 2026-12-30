@@ -1,9 +1,9 @@
 {
-  "version": "0.1.0",
-  "asset": "https://github.com/360Performance/dynatrace-sampling-analysis-resources/archive/refs/tags/v0.1.0.zip",
-  "sha256": "624a9bdb341559362b6dc7990ff16041f3e20a2c0fcd3d76eee7843cdc6c7c12",
-  "sourceCommit": "6e7a3a43c1a26b2eeeae0efaaa435dde2906c52b",
+  "version": "0.1.1",
+  "asset": "https://github.com/360Performance/dynatrace-sampling-analysis-resources/archive/refs/tags/v0.1.1.zip",
+  "sha256": "7c158c2d5624cbaf7939cfcd9ed6f54ea39bbe8358a47fca10c736aa77e369d4",
+  "sourceCommit": "5226a88feb21c0083ec70ef0fb60ae1595b25a5a",
   "sourceRepo": "Monaco-Quellrepo (intern, privat)",
-  "date": "2026-12-18",
-  "notes": "Versionierung 0.x bis der Stack rund ist. Asset = GitHub-eigener Quellcode-Archiv-ZIP."
+  "date": "2026-12-30",
+  "notes": "Asset = von GitHub gebautes Quellcode-Archiv des Tags. Versionierung 0.x bis zur Reife."
 }
